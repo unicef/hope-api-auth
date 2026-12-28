@@ -51,8 +51,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        django: [ "52", "60" ]
-        python: [ "3.13", "3.14" ]
+        django: [ "52", "60", "61" ]
+        python: [ "3.13", "3.14", "3.15" ]
     env:
       POSTGRES_DB: hope_api_auth
       POSTGRES_PASSWORD: postgres
