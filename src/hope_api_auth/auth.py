@@ -23,6 +23,25 @@ def get_api_token_model() -> type[Model]:
 class LoggingTokenAuthentication(TokenAuthentication):
     keyword = "Token"
 
+    def get_client_ip(self, request: Request) -> str | None:
+        return request.META.get("REMOTE_ADDR")
+
+    def enforce_allowed_ips(self, request: Request, token: Model) -> None:
+        allowed_ips = token.allowed_ips
+        if not allowed_ips:
+            return
+        allowed = {ip.strip() for ip in allowed_ips.replace(";", ",").split(",") if ip.strip()}
+        if self.get_client_ip(request) not in allowed:
+            raise exceptions.AuthenticationFailed(_(INVALID_TOKEN))
+
+    def authenticate(self, request: Request) -> tuple[Any, Model] | None:
+        result = super().authenticate(request)
+        if result is None:
+            return None
+        user, token = result
+        self.enforce_allowed_ips(request, token)
+        return user, token
+
     def authenticate_credentials(self, key: str) -> tuple[Any, Model]:
         token_model = get_api_token_model()
 

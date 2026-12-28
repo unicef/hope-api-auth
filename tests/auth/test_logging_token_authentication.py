@@ -75,3 +75,44 @@ def test_authenticate_credentials_inactive_user(api_token: APIToken) -> None:
 
     with pytest.raises(AuthenticationFailed, match=USER_INACTIVE_OR_DELETED):
         authentication.authenticate_credentials(api_token.key)
+
+
+def test_authenticate_allows_when_allowed_ips_empty(api_token: APIToken, rf) -> None:
+    api_token.allowed_ips = ""
+    api_token.save()
+    request = rf.get("/", REMOTE_ADDR="10.0.0.1", HTTP_AUTHORIZATION=f"Token {api_token.key}")
+
+    user, token = LoggingTokenAuthentication().authenticate(request)
+
+    assert user == api_token.user
+    assert token == api_token
+
+
+def test_authenticate_allows_matching_ip(api_token: APIToken, rf) -> None:
+    api_token.allowed_ips = "192.168.1.1, 10.0.0.1"
+    api_token.save()
+    request = rf.get("/", REMOTE_ADDR="10.0.0.1", HTTP_AUTHORIZATION=f"Token {api_token.key}")
+
+    user, token = LoggingTokenAuthentication().authenticate(request)
+
+    assert user == api_token.user
+    assert token == api_token
+
+
+def test_authenticate_rejects_non_matching_ip(api_token: APIToken, rf) -> None:
+    api_token.allowed_ips = "192.168.1.1,10.0.0.2"
+    api_token.save()
+    request = rf.get("/", REMOTE_ADDR="10.0.0.1", HTTP_AUTHORIZATION=f"Token {api_token.key}")
+
+    with pytest.raises(AuthenticationFailed, match=INVALID_TOKEN):
+        LoggingTokenAuthentication().authenticate(request)
+
+
+def test_authenticate_rejects_when_allowed_ips_set_but_remote_addr_missing(api_token: APIToken, rf) -> None:
+    api_token.allowed_ips = "192.168.1.1"
+    api_token.save()
+    request = rf.get("/", HTTP_AUTHORIZATION=f"Token {api_token.key}")
+    request.META.pop("REMOTE_ADDR", None)
+
+    with pytest.raises(AuthenticationFailed, match=INVALID_TOKEN):
+        LoggingTokenAuthentication().authenticate(request)
