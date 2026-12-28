@@ -3,7 +3,7 @@ name: Lint
 on:
   push:
     branches:
-      - '**'        # matches every branch
+      - '**'
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}-lint"
@@ -14,9 +14,7 @@ defaults:
     shell: bash
 
 permissions:
-  id-token: write
-  attestations: write
-
+  contents: read
 
 jobs:
   changes:
@@ -26,10 +24,11 @@ jobs:
       run:
         shell: bash
     outputs:
-      lint: ${{steps.changes.outputs.lint }}
+      lint: ${{ steps.changes.outputs.lint }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
       - id: changes
         name: Check for file changes
         uses: dorny/paths-filter@v4
@@ -49,20 +48,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@v6
         with:
-          python-version: 3.13
-          architecture: 'x64'
-      - uses: yezz123/setup-uv@v4
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          python-version: "3.13"
 
       - name: Install deps
         run: uv sync --all-groups
 
       - name: lint
-        if: needs.changes.outputs.lint
         run: uv run tox -e lint
 
       - name: pkg_meta
-        if: needs.changes.outputs.lint
         run: uv run tox -e pkg_meta

@@ -1,4 +1,7 @@
+import binascii
+import os
 import swapper
+
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -45,6 +48,10 @@ class AbstractAPIToken(Token):
 class APIToken(AbstractAPIToken):
     class Meta:
         swappable = swapper.swappable_setting("hope_api_auth", "APIToken")
+
+    @classmethod
+    def generate_key(cls) -> str:
+        return binascii.hexlify(os.urandom(20)).decode()
 
 
 class APILogEntry(models.Model):

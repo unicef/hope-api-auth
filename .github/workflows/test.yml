@@ -21,6 +21,7 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
       - id: changes
         name: Check for file changes
         uses: dorny/paths-filter@v4
@@ -33,16 +34,12 @@ jobs:
     needs: [ changes ]
     if: needs.changes.outputs.run_tests == 'true'
     services:
-      redis:
-        image: redis
       db:
-        image: postgres:14
+        image: postgres:16
         env:
           POSTGRES_DB: hope_api_auth
           POSTGRES_PASSWORD: postgres
           POSTGRES_USER: postgres
-#          POSTGRES_HOST: localhost
-#          POSTGRES_PORT: 5432
         ports:
           - 5432:5432
         options: >-
@@ -54,11 +51,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        django: [ "52", "60"]
+        django: [ "52", "60" ]
         python: [ "3.13", "3.14" ]
     env:
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_ALWAYS_EAGER: true
       POSTGRES_DB: hope_api_auth
       POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres
@@ -69,14 +64,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Show effective connection details
-        run: |
-          echo "PGUSER=$PGUSER"
-          echo "PGPASSWORD=$PGPASSWORD"
-          echo "DATABASE_URL=$DATABASE_URL"
-
       - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v6
         with:
           version: "latest"
           enable-cache: true
@@ -103,12 +92,12 @@ jobs:
       - name: Upload pytest test results
         uses: actions/upload-artifact@v7
         with:
-          name: pytest-results-${{ matrix.python }}-${{matrix.django}}
-          path: junit-${{ matrix.python }}-${{matrix.django}}.xml
+          name: pytest-results-${{ matrix.python }}-${{ matrix.django }}
+          path: junit-${{ matrix.python }}-${{ matrix.django }}.xml
         if: ${{ always() }}
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v5
         if: matrix.python == 3.13
         continue-on-error: true
         with:
@@ -118,4 +107,4 @@ jobs:
           files: ./coverage.xml
           verbose: false
           token: ${{ secrets.CODECOV_TOKEN }}
-          name: codecov-${{env.GITHUB_REF_NAME}}
+          name: codecov-${{ env.GITHUB_REF_NAME }}
