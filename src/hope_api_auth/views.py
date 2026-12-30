@@ -36,7 +36,7 @@ class TokenRequiredView(APIView):
 
     def handle_exception(self, exc: Exception) -> Any:
         if isinstance(exc, PermissionDenied):
-            perm_name = self.permission.name if self.permission else ""
+            perm_name = getattr(self.permission, "name", self.permission or "")
             exc = PermissionDenied("%s %s" % (exc.detail, perm_name))
 
         return super().handle_exception(exc)

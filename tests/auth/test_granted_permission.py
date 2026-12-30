@@ -60,3 +60,17 @@ def test_has_permission_view_permission_in_auth_grants() -> None:
     permission_checker = GrantedPermission()
 
     assert permission_checker.has_permission(request, view) is True
+
+
+def test_token_required_view_handle_exception_with_any_permission() -> None:
+    from rest_framework.exceptions import PermissionDenied
+    from hope_api_auth.views import TokenRequiredView
+
+    class AnyPermissionView(TokenRequiredView):
+        permission = "any"
+
+    view = AnyPermissionView()
+    view.headers = {}
+    response = view.handle_exception(PermissionDenied("Denied"))
+    assert response.status_code == 403
+    assert "any" in str(response.data["detail"])
